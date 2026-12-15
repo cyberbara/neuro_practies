@@ -144,13 +144,17 @@ def main():
                   f"26-class={aa:.3f} | bal_acc={mm['balanced_accuracy']:.3f} | "
                   f"AUC={mm['auc']:.3f} | draw_corr={cc:+.3f}")
 
-    fig, ax = plt.subplots(figsize=(9, 4.6))
+    fig, ax = plt.subplots(figsize=(9.5, 4.6))
     labels = [f"{c}\n{n}" for c, n, *_ in rows]
     xx = np.arange(len(rows))
-    ax.bar(xx - 0.25, [r[4] for r in rows], width=0.25,
+    # 26-class accuracy is the metric with real spread (0.44 … 0.87) — the
+    # other three all sit near 1.0 and would hide the difference.
+    ax.bar(xx - 0.3, [r[3] for r in rows], width=0.2,
+           label="26-class accuracy")
+    ax.bar(xx - 0.1, [r[4] for r in rows], width=0.2,
            label="balanced accuracy (find X)")
-    ax.bar(xx, [r[5] for r in rows], width=0.25, label="ROC-AUC")
-    ax.bar(xx + 0.25, [r[6] for r in rows], width=0.25,
+    ax.bar(xx + 0.1, [r[5] for r in rows], width=0.2, label="ROC-AUC")
+    ax.bar(xx + 0.3, [r[6] for r in rows], width=0.2,
            label="drawn-picture correlation")
     ax.set_xticks(xx)
     ax.set_xticklabels(labels, fontsize=8)
