@@ -1,4 +1,4 @@
-"""Head-to-head benchmark of all five practices — one task, one dataset.
+"""Head-to-head benchmark of all six practices — one task, one dataset.
 
 Every practice solves the *same* problem on the *same* data: the letters
 dataset (26 uppercase letters, 28×28, train fonts ≠ test fonts), and the
@@ -29,6 +29,8 @@ import csv
 import time
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")          # headless-safe: figures are only saved to PNG
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -160,6 +162,26 @@ def run_practice_5(split):
                notes="16x16 SOM, unsupervised, map labelled after training")
 
 
+def run_practice_6(split):
+    """CP: 256 prototypes + 26 read-outs, bidirectional (forward + reverse)."""
+    from practice_6_cp.cp import CPConfig, CounterPropagation
+
+    cfg = CPConfig(n_hidden=256, epochs=30, competition="graded")
+    net = CounterPropagation(cfg)
+    t0 = time.perf_counter()
+    net.fit(split.X_train, split.y_train)
+    t = time.perf_counter() - t0
+    pred = net.predict(split.X_test)
+    proba = net.predict_proba(split.X_test)
+    m = binary_scores(split.binary_targets("test"),
+                      proba[:, split.target_index],
+                      decision=(pred == split.target_index).astype(float))
+    return row("6_cp_letters", net.describe()["params_total"],
+               net.describe()["n_hidden"], t, m,
+               class_acc=float((pred == split.y_test).mean()),
+               notes="256 prototypes + 26 read-outs, forward and reverse pass")
+
+
 # ----------------------------------------------------------------- plotting
 def plot_bars(results):
     """Three-panel bar chart: quality, training time, parameters."""
@@ -191,7 +213,7 @@ def plot_bars(results):
     # ones entirely. Log scale makes every practice visible.
     axes[2].set_yscale("log")
     axes[2].set_ylim(10, 1e6)
-    fig.suptitle("Five learning rules — one task: find the letter X", fontsize=14)
+    fig.suptitle("Six learning rules — one task: find the letter X", fontsize=14)
     fig.tight_layout()
     fig.savefig(PNG_BARS, dpi=120)
     plt.close(fig)
@@ -228,7 +250,7 @@ def main():
 
     results = []
     for fn in (run_practice_1, run_practice_2, run_practice_3,
-               run_practice_4, run_practice_5):
+               run_practice_4, run_practice_5, run_practice_6):
         try:
             r = fn(split)
             results.append(r)

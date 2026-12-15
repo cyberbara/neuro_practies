@@ -1,6 +1,6 @@
 # Comparison benchmark
 
-**Goal:** put all five practices on the same table — same data, same task,
+**Goal:** put all six practices on the same table — same data, same task,
 same metric.
 
 `python -m comparison.benchmark` runs every practice on the **letters
@@ -38,7 +38,8 @@ which is exactly the question the practice asks.
 | `2_delta_letters` | 785 | 1 | 1.17 s | 0.903 | 0.981 | 0.833 | 0.556 | — |
 | `3_backprop_mlp` | 120 346 | 26 | 1.17 s | 0.978 | 1.000 | 0.958 | 0.958 | 0.912 |
 | `4_rbf_letters` | 3 146 | 120 | 2.47 s | 0.957 | 1.000 | 0.917 | 0.917 | 0.824 |
-| `5_som_letters` | 200 704 | 256 | 5.53 s | 0.853 | 0.953 | 0.708 | 0.944 | 0.646 |
+| `5_som_letters` | 200 704 | 256 | 5.71 s | 0.853 | 0.953 | 0.708 | 0.944 | 0.646 |
+| `6_cp_letters` | 207 360 | 256 | 3.16 s | **0.998** | 1.000 | 1.000 | 0.889 | 0.832 |
 
 The `26-class acc` column is the accuracy over all 26 letters — the delta
 rule gets a dash because a single neuron can only answer the binary
@@ -58,9 +59,13 @@ question, it cannot name all 26.
   same job with one neuron, because a straight line is enough to separate
   X from the rest (mostly).
 - **The winner depends on what you optimise for.** By quality:
-  backprop (0.978) > RBF (0.957) > delta (0.903) > Hebb (0.892) > SOM
-  (0.853). By speed: Hebb wins by two orders of magnitude. By size: delta
-  wins by 250× over the MLP.
+  counter-propagation (0.998) > backprop (0.978) > RBF (0.957) > delta
+  (0.903) > Hebb (0.892) > SOM (0.853). By speed: Hebb wins by two orders of
+  magnitude. By size: delta wins by 250× over the MLP.
+- **Practice 6 does something the others cannot.** It is the only network here
+  with a *reverse* pass: feed it a class code and it draws the letter. The
+  forward pass scores 0.998 balanced accuracy, the reverse pass reconstructs
+  the class with a +0.981 correlation to the real class mean.
 
 ## Caveats
 
@@ -68,6 +73,10 @@ question, it cannot name all 26.
   2 496-picture dataset to keep the benchmark fast.
 - Practice 5's SOM is trained *without labels*; the map is labelled
   afterwards, which is the standard way to turn an SOM into a classifier.
+- Practice 6's CP network needs 256 prototypes to cover 26 classes well; with
+  64 prototypes the 26-class accuracy drops to 0.684 (0.444 with hard
+  competition), so the layer size, not the algorithm, is the binding
+  constraint there.
 - Test fonts are deliberately unseen families, so every number here
   measures generalisation to new handwriting styles, not memorisation.
 

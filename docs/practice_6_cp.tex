@@ -1,0 +1,494 @@
+\documentclass[14pt,a4paper]{extarticle}
+
+\usepackage{graphicx}
+\usepackage{fontspec}
+\usepackage[russian]{babel}
+
+% --- Шрифты ---
+% Основной шрифт — Times New Roman. На Overleaf MS-шрифтов нет,
+% поэтому подставляем метрически совместимые бесплатные замены
+% (все с полной кириллицей).
+\IfFontExistsTF{Times New Roman}{%
+  \setmainfont{Times New Roman}%
+  \newfontfamily\cyrillicfont{Times New Roman}[Script=Cyrillic]%
+}{%
+  \IfFontExistsTF{Liberation Serif}{%
+    \setmainfont{Liberation Serif}%
+    \newfontfamily\cyrillicfont{Liberation Serif}[Script=Cyrillic]%
+  }{%
+    \IfFontExistsTF{FreeSerif}{%
+      \setmainfont{FreeSerif}%
+      \newfontfamily\cyrillicfont{FreeSerif}[Script=Cyrillic]%
+    }{%
+      \setmainfont{CMU Serif}%
+      \newfontfamily\cyrillicfont{CMU Serif}[Script=Cyrillic]%
+    }%
+  }%
+}
+\IfFontExistsTF{Courier New}{%
+  \setmonofont{Courier New}[Script=Cyrillic]%
+}{%
+  \IfFontExistsTF{Liberation Mono}{%
+    \setmonofont{Liberation Mono}[Script=Cyrillic]%
+  }{%
+    \IfFontExistsTF{DejaVu Sans Mono}{%
+      \setmonofont{DejaVu Sans Mono}[Script=Cyrillic]%
+    }{%
+      \setmonofont{CMU Typewriter Text}[Script=Cyrillic]%
+    }%
+  }%
+}
+
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{intersections, arrows.meta, shapes.geometric, positioning}
+\usepgfplotslibrary{fillbetween}
+
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+
+\usepackage{geometry}
+\geometry{left=30mm, right=10mm, top=20mm, bottom=20mm}
+
+\usepackage{indentfirst}
+\usepackage{setspace}
+\onehalfspacing
+
+\setlength{\parindent}{1.25cm}
+
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Настройка листингов под Python
+\lstset{
+    language=Python,
+    basicstyle=\footnotesize\ttfamily,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red},
+    commentstyle=\color{green!60!black},
+    numbers=none,
+    frame=single,
+    breaklines=true,
+    postbreak=\mbox{\textcolor{red}{$\hookrightarrow$}\space},
+    extendedchars=true,
+    inputencoding=utf8
+}
+
+\usepackage[titles]{tocloft}
+\setlength{\cftbeforesecskip}{0.5em}
+\setlength{\cftbeforesubsecskip}{0.2em}
+
+\renewcommand{\cftsecfont}{\normalfont}
+\renewcommand{\cftsubsecfont}{\normalfont}
+
+\addto\captionsrussian{%
+  \renewcommand{\contentsname}{\centerline{\bfseries\Large СОДЕРЖАНИЕ}}%
+}
+
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecpagefont}{\normalfont}
+\renewcommand{\cftsubsecpagefont}{\normalfont}
+
+\begin{document}
+
+% --- ТИТУЛЬНЫЙ ЛИСТ ---
+\begin{titlepage}
+    \begin{figure}[h!]
+    \centering
+    % Герб: ищется в корне проекта, затем в images/.
+    % Если файла нет — титульный лист собирается без картинки.
+    \IfFileExists{MIREA_Gerb_Black.png}{%
+        \includegraphics[width=0.15\textwidth]{MIREA_Gerb_Black.png}%
+    }{%
+        \IfFileExists{images/MIREA_Gerb_Black.png}{%
+            \includegraphics[width=0.15\textwidth]{images/MIREA_Gerb_Black.png}%
+        }{}%
+    }
+    \end{figure}
+    \centering
+    {\small МИНОБРНАУКИ РОССИИ \\
+    Федеральное государственное бюджетное образовательное учреждение высшего образования \\
+    «МИРЭА – Российский технологический университет»} \\
+    \textbf{РТУ МИРЭА}
+
+    \vspace{1.5cm}
+    Институт информационных технологий \\
+    Кафедра вычислительной техники
+
+    \vspace{2.5cm}
+    \textbf{ОТЧЕТ ПО ПРАКТИЧЕСКОЙ РАБОТЕ №6} \\
+    по дисциплине \\
+    «Проектирование и обучение нейронных сетей 1»
+
+    \vspace{1cm}
+    \textbf{Сеть встречного распространения: двунаправленная сеть, которая
+    распознаёт и рисует}
+
+    \vspace{3cm}
+
+    \begin{flushright}
+        Выполнил студент группы ИКБО-41-24: \\
+        \underline{Шавалиев Эльдар Ильшатович} \\ 
+        \vspace{0.5cm}
+        Принял доцент кафедры ВТ: \\
+        \underline{Семенов Роман Эдуардович} \\
+    \end{flushright}
+
+    \vfill
+    Москва 2026
+\end{titlepage}
+
+% --- СОДЕРЖАНИЕ ---
+\newpage
+\tableofcontents
+\section*{1. ЦЕЛЬ РАБОТЫ}
+
+Целью практической работы является реализация \textbf{сети встречного распространения}
+(counter-propagation network, CP) и исследование её обоих направлений
+распространения сигнала на общем для всех практик проекта датасете букв A--Z.
+
+\begin{itemize}
+    \item Реализовать прямое направление (распознавание) и обратное направление
+          (генерация картинки по коду класса) одной и той же сетью.
+    \item Проверить, что обратное направление действительно «рисует» узнаваемые
+          буквы, и измерить качество рисования.
+    \item Сравнить сеть с остальными пятью практиками проекта по общей метрике.
+    \item Исследовать влияние размера скрытого слоя, правила конкуренции и скорости
+          обратного обучения.
+\end{itemize}
+
+\section{ТЕОРЕТИЧЕСКАЯ ЧАСТЬ}
+
+\subsection{Идея сети встречного распространения}
+
+Обычная нейросеть передаёт сигнал в одну сторону: вход $\rightarrow$ признаки
+$\rightarrow$ выход. Сеть встречного распространения (CP) устроена как
+перекрёсток: те же самые веса работают в обоих направлениях.
+
+\begin{figure}[h!]
+    \centering
+    \begin{tikzpicture}[>=Latex, node distance=1.6cm]
+        \node[draw, rounded corners, align=center, minimum width=2.6cm, minimum height=0.9cm] (x)   {вход $x$\\(784)};
+        \node[draw, rounded corners, align=center, minimum width=3.2cm, minimum height=0.9cm, right=of x] (h) {скрытый слой\\прототипы (256)};
+        \node[draw, rounded corners, align=center, minimum width=2.6cm, minimum height=0.9cm, right=of h] (y) {код класса\\(26)};
+        \draw[->,thick] (x) -- node[above]{прямой ход} (h);
+        \draw[->,thick] (h) -- node[above]{прямой ход} (y);
+        \draw[->,thick,dashed] (y) -- node[below]{обратный ход} (h);
+        \draw[->,thick,dashed] (h) -- node[below]{обратный ход} (x);
+    \end{tikzpicture}
+    \caption{Два направления распространения сигнала в одной сети.}
+    \label{fig:p6arch}
+\end{figure}
+
+Ключевая особенность: информация течёт по \textbf{одним и тем же связям} в обе
+стороны. Поэтому сеть умеет не только отвечать на вопрос «что на картинке?», но
+и \textbf{рисовать} картинку, если задать ей код класса.
+
+\subsection{Прямой ход}
+
+Скрытый слой построен по образцу \textbf{обобщённой сети Хэмминга}: каждый
+скрытый элемент хранит прототип $w_j \in \mathbb{R}^{784}$ и сравнивает его с
+входом. Мягкий вариант (используется по умолчанию) использует softmax по
+квадратам расстояний:
+
+\begin{equation}
+    h_j(x) = \frac{\exp\!\left(-\dfrac{\|x-w_j\|^2}{2\tau^2}\right)}
+                  {\sum\limits_i \exp\!\left(-\dfrac{\|x-w_i\|^2}{2\tau^2}\right)},
+    \qquad j = 1,\dots,m .
+\end{equation}
+
+Жёсткий вариант (``competition=wta'') оставляет единицу только у победителя.
+
+Выходной слой линейный и обучается \textbf{дельта-правилом}:
+\begin{equation}
+    V \leftarrow V + \eta\, e\, h^\top,
+    \qquad
+    e = t - V h,
+\end{equation}
+где $t$ --- one-hot код истинного класса, $V \in \mathbb{R}^{26 \times m}$ ---
+веса выходного слоя. При жёсткой конкуренции $h$ --- one-hot вектор, поэтому
+обновляется только столбец победившего элемента --- это классическое правило
+сети встречного распространения.
+
+\subsection{Обратный ход}
+
+Чтобы нарисовать картинку по коду класса $t$, нужно понять, какие скрытые
+элементы ``относятся'' к этому классу. Это делается корреляцией кода класса с
+весами выходного слоя:
+
+\begin{equation}
+    h^{\text{rev}}_j = \frac{\max\!\left(\langle t, V_{\cdot j}\rangle,\, 0\right)}
+                            {\sum\limits_i \max\!\left(\langle t, V_{\cdot i}\rangle,\, 0\right)},
+    \qquad
+    \hat{x} = U^\top h^{\text{rev}} ,
+\end{equation}
+где $U \in \mathbb{R}^{m \times 784}$ --- веса скрытого слоя (прототипы).
+Взвешенная комбинация прототипов и есть нарисованная картинка.
+
+\subsection{Правила обучения}
+
+Прототипы скрытого слоя подтягиваются к центроиду тех картинок, которые они
+выиграли:
+\begin{equation}
+    w_j \leftarrow w_j + \alpha\left(
+        \frac{1}{n_j}\sum_{i:\,\text{win}(x_i)=j} x_i - w_j \right),
+\end{equation}
+где $n_j$ --- число выигранных картинок. Деление на $n_j$ существенно: без него
+множитель $(1 - \alpha n_j)$ уходит в минус, и прототипы ``взрываются'', а сеть
+схлопывается в один элемент (проверено: при 64 прототипах точность падает до
+0.038).
+
+Обратное направление тоже обучается: прототипы подтягиваются так, чтобы
+нарисованная картинка совпадала с настоящими картинками своего класса:
+\begin{equation}
+    U \leftarrow U + \frac{\gamma}{n}\,
+        \bigl(H^{\text{rev}}\bigr)^\top \bigl(X - \hat{X}\bigr),
+\end{equation}
+где $H^{\text{rev}}$ --- матрица обратных активаций, $X$ --- исходные картинки,
+$\hat{X} = H^{\text{rev}}U$ --- нарисованные картинки.
+
+\section{ПРАКТИЧЕСКАЯ РЕАЛИЗАЦИЯ}
+
+\subsection{Структура проекта}
+
+Реализация выполнена на чистом NumPy, без сторонних фреймворков обучения,
+чтобы все формулы выше были видны в коде буквально:
+\begin{itemize}
+    \item \texttt{practice\_6\_cp/cp.py} --- сеть: класс \texttt{CPConfig}
+          (гиперпараметры) и класс \texttt{CounterPropagation} (forward, reverse,
+          обучение);
+    \item \texttt{practice\_6\_cp/demo.py} --- пять экспериментов и все графики.
+\end{itemize}
+
+\subsection{Ключевые фрагменты кода}
+
+Прямой проход и дельта-правило выходного слоя:
+\begin{lstlisting}[caption={Прямой ход и обучение выходного слоя.}]
+d2 = self._sq_dists(X)          # (n, m) квадраты расстояний
+H, winners = self._activations(d2)
+for i in order:                 # дельта-правило, online
+    h = H[i]
+    e = T[i] - self.V @ h
+    self.V += np.outer(e, h) * self.cfg.lr_out
+\end{lstlisting}
+
+Обновление прототипов (прямое направление) и обратное обучение:
+\begin{lstlisting}[caption={Прототипы: прямое направление и обратное обучение.}]
+A = np.zeros_like(d2)           # жесткое назначение: кто кого выиграл
+A[np.arange(n), winners] = 1.0
+counts = A.sum(0)[:, None]
+centroid = A.T @ X / np.maximum(counts, 1.0)
+self.U += self.cfg.lr_hidden * (centroid - self.U)
+
+H_rev = self._reverse_activations(T)   # обратный ход
+Xhat = H_rev @ self.U
+self.U += (self.cfg.lr_reverse / n) * (H_rev.T @ (X - Xhat))
+\end{lstlisting}
+
+Генерация картинки по коду класса:
+\begin{lstlisting}[caption={Обратный ход: код класса -> картинка.}]
+def generate(self, class_idx):
+    v = np.maximum(self.V[int(class_idx)], 0.0)
+    if v.sum() <= 0:
+        v = np.abs(self.V[int(class_idx)])
+    h = v / v.sum()
+    return h @ self.U            # взвешенная комбинация прототипов
+\end{lstlisting}
+
+\subsection{Датасет и задача}
+
+Датасет общий для всех шести практик проекта \texttt{neuro\_practics}:
+\begin{itemize}
+    \item 26 заглавных букв A--Z, отрисованных шрифтами PIL, размер 28$\times$28,
+          бинарное кодирование, 784 признака;
+    \item обучение: 2496 картинок шрифтами Carlito и Liberation Sans;
+    \item тест: 624 картинки шрифтами Liberation Serif и FreeSans ---
+          \textbf{семейства шрифтов при обучении не встречались};
+    \item задача: определить, изображена ли буква X; дополнительно сеть
+          классифицирует все 26 классов.
+\end{itemize}
+
+Гиперпараметры основной модели: 256 прототипов, 30 эпох, $\alpha = 0.05$,
+$\eta = 0.5$, $\gamma = 4.0$, мягкая конкуренция. Число обучаемых параметров:
+$256 \times 784 + 26 \times 256 = 207\,360$.
+
+\section{РЕЗУЛЬТАТЫ ЭКСПЕРИМЕНТОВ}
+
+\subsection{Прямой ход: качество распознавания}
+
+Основная модель достигает \textbf{balanced accuracy 0.998} и ROC-AUC 1.000 по
+задаче поиска буквы X --- лучший результат в проекте. Точность по 26 классам ---
+0.832.
+
+\subsection{Обратный ход: сеть рисует буквы}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/p6_cp_reverse.png}
+    \caption{Обратный ход: картинки, нарисованные сетью по коду класса (сверху),
+             прототипы скрытого слоя (в центре) и настоящие средние по классам (внизу).}
+    \label{fig:p6rev}
+\end{figure}
+
+Нарисованные буквы читаются глазами и совпадают с настоящими средними по
+классам. Количественно это измерено корреляцией Пирсона между нарисованной
+картинкой и настоящим средним по классу.
+
+\subsection{Что даёт обратное обучение}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.75\textwidth]{images/p6_cp_reverse_learning.png}
+    \caption{Влияние скорости обратного обучения $\gamma$ на качество рисования.}
+    \label{fig:p6revlearn}
+\end{figure}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{rrrrr}
+\hline
+$\gamma$ & Корреляция & Отн. $L_2$-ошибка & Точность (26 кл.) & Balanced acc (X) \\
+\hline
+0 (без обратного обучения) & $+0.968$ & 0.191 & 0.829 & 0.977 \\
+1.0 & $+0.972$ & 0.180 & 0.832 & 0.998 \\
+4.0 & $+0.981$ & 0.154 & 0.832 & 0.998 \\
+8.0 & $+0.988$ & 0.128 & 0.832 & 0.997 \\
+\hline
+\end{tabular}
+\caption{Обратное обучение улучшает генерацию картинки, почти не трогая качество классификации.}
+\end{table}
+
+Обратное обучение заметно улучшает именно генерацию (корреляция
+$+0.968 \rightarrow +0.981$, относительная $L_2$-ошибка 0.191 $\rightarrow$ 0.154),
+тогда как качество классификации остаётся практически неизменным. Это ровно то
+разделение труда, ради которого сеть и делается двунаправленной: прямой ход
+отвечает на вопрос «что это», обратный --- на вопрос «как это выглядит».
+
+\subsection{Круговой проход}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/p6_cp_roundtrip.png}
+    \caption{Круговой проход: картинка $\rightarrow$ код класса $\rightarrow$ новая картинка.}
+    \label{fig:p6rt}
+\end{figure}
+
+\subsection{Размер скрытого слоя и правило конкуренции}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/p6_cp_sweep.png}
+    \caption{Зависимость качества от числа прототипов и правила конкуренции.}
+    \label{fig:p6sweep}
+\end{figure}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{llrrrrr}
+\hline
+Правило & Прототипов & Время, с & Точн. (26 кл.) & Balanced acc (X) & Корреляция рисования \\
+\hline
+graded & 64  & 1.33 & 0.684 & 0.952 & $+0.956$ \\
+graded & 128 & 2.60 & 0.755 & 0.933 & $+0.971$ \\
+graded & 256 & 4.21 & 0.832 & \textbf{0.998} & $+0.981$ \\
+graded & 512 & 5.33 & \textbf{0.873} & 0.999 & $+0.989$ \\
+wta    & 64  & 1.51 & 0.444 & 0.956 & $+0.935$ \\
+wta    & 128 & 1.91 & 0.558 & 0.977 & $+0.971$ \\
+wta    & 256 & 2.87 & 0.670 & 0.937 & $+0.981$ \\
+wta    & 512 & 5.18 & 0.777 & 0.978 & $+0.982$ \\
+\hline
+\end{tabular}
+\caption{Сводка по размеру скрытого слоя и правилу конкуренции.}
+\end{table}
+
+Прототипов нужно заметно больше, чем классов: 256 прототипов на 26 классов дают
+почти идеальный поиск буквы X, тогда как при 64 прототипах точность по 26 классам
+падает до 0.684 (мягкая конкуренция) и до 0.444 (жёсткая). Мягкая конкуренция
+выигрывает по точности на 26 классах (0.832 против 0.670 при 256 прототипах),
+поскольку при жёсткой конкуренции каждый прототип отвечает только за свой класс
+и остальные 25 классов теряют часть образцов. Цена --- время: 4.2 с против 2.9 с.
+
+\subsection{Кривая обучения и матрица ошибок}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/p6_cp_learning.png}
+    \caption{Кривая обучения (слева) и матрица ошибок на тесте (справа).}
+    \label{fig:p6learn}
+\end{figure}
+
+\subsection{Итоговые метрики (бенчмарк)}
+
+Для Практики 6 в общем бенчмарке проекта получены:
+\begin{itemize}
+    \item \textbf{Количество параметров}: 207 360 (256 прототипов $\times$ 784 + 26 $\times$ 256).
+    \item \textbf{Время обучения}: 3.159 с (30 эпох).
+    \item \textbf{Balanced accuracy}: \textbf{0.998}.
+    \item \textbf{ROC-AUC}: 1.000.
+    \item \textbf{Точность по 26 классам}: 0.832.
+\end{itemize}
+
+\subsection{Место в общем бенчмарке}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lrrrrr}
+\hline
+Алгоритм & Параметры & Время, с & Balanced acc & ROC-AUC & Точность (26 кл.) \\
+\hline
+1. Хебб & 20 384 & 0.014 & 0.892 & 0.992 & 0.713 \\
+2. Дельта & 785 & 1.108 & 0.903 & 0.981 & --- \\
+3. Backprop (MLP) & 120 346 & 1.233 & 0.978 & 1.000 & \textbf{0.912} \\
+4. RBF & 3 146 & 2.653 & 0.957 & 1.000 & 0.824 \\
+5. SOM (16$\times$16) & 200 704 & 5.705 & 0.853 & 0.953 & 0.646 \\
+6. CP (256 прототипов) & 207 360 & 3.159 & \textbf{0.998} & 1.000 & 0.832 \\
+\hline
+\end{tabular}
+\caption{Сводный бенчмарк проекта (целевая метрика --- balanced accuracy).}
+\end{table}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/comparison_bars.png}
+    \caption{Сравнение шести алгоритмов по качеству и времени обучения.}
+    \label{fig:cmp_bars6}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/comparison_scatter.png}
+    \caption{Время обучения против качества; размер пузыря пропорционален логарифму числа параметров.}
+    \label{fig:cmp_scatter6}
+\end{figure}
+
+% --- ЗАКЛЮЧЕНИЕ ---
+\newpage
+\section*{ЗАКЛЮЧЕНИЕ}
+\addcontentsline{toc}{section}{ЗАКЛЮЧЕНИЕ}
+
+В ходе выполнения практической работы были сделаны следующие выводы:
+\begin{enumerate}
+    \item \textbf{Сеть встречного распространения умеет рисовать}. По коду класса
+          сеть выдаёт узнаваемую букву: корреляция с настоящим средним по классу
+          $+0.981$, относительная $L_2$-ошибка 0.154. Ни одна другая модель
+          проекта на это не способна.
+    \item \textbf{Два направления обучаются почти независимо}. Обратное обучение
+          улучшает генерацию картинки (корреляция $+0.968 \rightarrow +0.981$),
+          практически не трогая качество классификации (0.829 $\rightarrow$ 0.832).
+    \item \textbf{Лучший результат проекта по целевой метрике}. Balanced accuracy
+          0.998 против 0.978 у backprop-MLP, при этом без классического обратного
+          распространения ошибки.
+    \item \textbf{Прототипов нужно больше, чем классов}. 256 прототипов на
+          26 классов дают почти идеальный поиск X; при 64 прототипах точность по
+          26 классам падает до 0.684, а на жёсткой конкуренции --- до 0.444.
+    \item \textbf{Мягкая конкуренция лучше жёсткой}. 0.832 против 0.670 точности
+          по 26 классам при 256 прототипах: при жёсткой конкуренции прототип
+          отвечает только за свой класс, и остальные 25 классов теряют образцы.
+    \item \textbf{Деление на число выигранных образцов обязательно}. Без него
+          прототипы взрываются, а сеть схлопывается в один элемент ---
+          точность 0.038 вместо 0.684.
+\end{enumerate}
+
+\end{document}
